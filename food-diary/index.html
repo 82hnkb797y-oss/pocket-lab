@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101812">
+<title>Что я ел? — дневник блюд</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b100d;--panel:#151e18;--line:#29372d;--green:#a4e6a8;--muted:#aab8ad;--ink:#f2f7f2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0,#1b3020 0,transparent 34%),var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+header,.wrap,footer{max-width:720px;margin:auto}header{padding:24px 4px 16px}h1{font-size:28px;margin:0 0 5px;letter-spacing:-.6px}.sub,.muted{color:var(--muted);line-height:1.45}.sub{margin:0}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0 14px}.tab,button{border:1px solid #58735b;background:#203625;color:#e9f8e9;border-radius:12px;padding:11px 9px;font:inherit;cursor:pointer}.tab{font-size:13px}.tab.active{background:#a4e6a8;color:#102014;border-color:#a4e6a8;font-weight:700}section{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}section.active{display:block}h2{font-size:19px;margin:0 0 14px}.field{margin:10px 0}label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}input,select,textarea{width:100%;background:#0d140f;border:1px solid #39483c;color:var(--ink);border-radius:12px;padding:12px;font:inherit}button.primary{background:var(--green);color:#102014;border-color:var(--green);font-weight:700}.wide{width:100%;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat,.item,.suggestion{background:#0d140f;border:1px solid var(--line);border-radius:14px;padding:12px}.stat strong{display:block;font-size:23px;color:var(--green)}.stat span{font-size:12px;color:var(--muted)}.item{margin:8px 0}.itemtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.item p{margin:5px 0;color:var(--muted);font-size:13px}.small{padding:7px 10px;font-size:12px}.danger{border-color:#754444;background:#382020}.stars{color:#f5ca68;letter-spacing:2px}.empty{color:var(--muted);text-align:center;padding:22px 8px}.suggestion{margin:9px 0}.suggestion h3{margin:0 0 6px;font-size:16px}.pill{display:inline-block;background:#203625;color:#c9efcd;border-radius:30px;padding:4px 8px;font-size:11px;margin:3px 3px 0 0}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}footer{padding:4px 4px 24px;color:#809084;font-size:12px}.hidden{display:none!important}
+@media(max-width:390px){.tabs{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>🥗 Что я ел?</h1><p class="sub">Твой дневник блюд и домашней кладовой</p></header>
+<main class="wrap">
+<nav class="tabs">
+<button class="tab active" data-tab="diary">Дневник</button><button class="tab" data-tab="dishes">Мои блюда</button><button class="tab" data-tab="pantry">Продукты дома</button><button class="tab" data-tab="ideas">Что приготовить?</button>
+</nav>
+<section id="diary" class="active">
+<h2>Добавить запись</h2>
+<form id="mealForm">
+<div class="field"><label for="mealName">Название блюда</label><input id="mealName" required maxlength="80" placeholder="Например, паста с грибами"></div>
+<div class="row"><div class="field"><label for="mealType">Приём пищи</label><select id="mealType"><option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Перекус</option></select></div><div class="field"><label for="mealDate">Дата</label><input id="mealDate" type="date" required></div></div>
+<div class="field"><label for="mealIngredients">Ингредиенты (через запятую)</label><input id="mealIngredients" placeholder="паста, грибы, сливки"></div>
+<div class="field"><label for="mealRating">Оценка блюда</label><select id="mealRating"><option value="5">★★★★★ — очень понравилось</option><option value="4">★★★★☆ — понравилось</option><option value="3">★★★☆☆ — нормально</option><option value="2">★★☆☆☆ — не очень</option><option value="1">★☆☆☆☆ — не понравилось</option></select></div>
+<button class="primary wide" type="submit">Сохранить блюдо</button>
+</form>
+<h2 style="margin-top:22px">Последние записи</h2><div id="recentMeals"></div>
+</section>
+<section id="dishes">
+<h2>Статистика блюд</h2><div class="grid" id="stats"></div><h2 style="margin-top:20px">История блюд</h2><div id="mealHistory"></div>
+</section>
+<section id="pantry">
+<h2>Что есть дома</h2>
+<form id="foodForm"><div class="field"><label for="foodName">Название продукта</label><input id="foodName" required maxlength="60" placeholder="Например, картофель"></div><div class="row"><div class="field"><label for="foodQty">Количество (необязательно)</label><input id="foodQty" maxlength="30" placeholder="3 шт."></div><div class="field"><label for="foodExpiry">Годен до (необязательно)</label><input id="foodExpiry" type="date"></div></div><button class="primary wide" type="submit">Добавить продукт</button></form>
+<div id="pantryList" style="margin-top:16px"></div>
+</section>
+<section id="ideas">
+<h2>Идеи на сегодня</h2><p class="muted">Подбираем варианты по твоим любимым блюдам и продуктам, которые уже есть дома.</p><button class="primary wide" id="makeIdeas">Подобрать блюда</button><div id="ideasList" style="margin-top:12px"></div>
+</section>
+<div class="row" style="margin-bottom:14px"><button class="small" id="exportData">Экспорт данных</button><button class="small" id="importButton">Импорт данных</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+</main>
+<footer>Данные хранятся в памяти браузера на этом устройстве. Для синхронизации между устройствами понадобится подключить бесплатную базу данных.</footer>
+<script>
+const KEY='what-i-ate-v1';
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+let state={meals:[],foods:[]};
+try{state={...state,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function stars(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
+function switchTab(id){document.querySelectorAll('section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='ideas')$('ideasList').innerHTML=''}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+$('mealDate').value=today();
+$('mealForm').addEventListener('submit',e=>{e.preventDefault();state.meals.unshift({id:crypto.randomUUID?.()||String(Date.now()),name:$('mealName').value.trim(),type:$('mealType').value,date:$('mealDate').value,ingredients:$('mealIngredients').value.split(',').map(x=>x.trim()).filter(Boolean),rating:Number($('mealRating').value)});$('mealName').value='';$('mealIngredients').value='';$('mealRating').value='5';$('mealDate').value=today();save()});
+$('foodForm').addEventListener('submit',e=>{e.preventDefault();const name=$('foodName').value.trim();if(!name)return;state.foods.push({id:crypto.randomUUID?.()||String(Date.now()),name,qty:$('foodQty').value.trim(),expiry:$('foodExpiry').value});$('foodName').value='';$('foodQty').value='';$('foodExpiry').value='';save()});
+function removeMeal(id){state.meals=state.meals.filter(x=>x.id!==id);save()}
+function removeFood(id){state.foods=state.foods.filter(x=>x.id!==id);save()}
+function mealCard(m,withDelete=true){return '<article class="item"><div class="itemtop"><div><b>'+esc(m.name)+'</b><p>'+esc(m.date)+' · '+esc(m.type)+'</p><div class="stars">'+stars(m.rating||3)+'</div>'+(m.ingredients?.length?'<p>'+m.ingredients.map(esc).join(', ')+'</p>':'')+'</div>'+(withDelete?'<button class="small danger" data-del-meal="'+esc(m.id)+'">Удалить</button>':'')+'</div></article>'}
+function bindDeletes(){document.querySelectorAll('[data-del-meal]').forEach(b=>b.onclick=()=>removeMeal(b.dataset.delMeal));document.querySelectorAll('[data-del-food]').forEach(b=>b.onclick=()=>removeFood(b.dataset.delFood))}
+function render(){
+$('recentMeals').innerHTML=state.meals.length?state.meals.slice(0,5).map(m=>mealCard(m)).join(''):'<div class="empty">Пока записей нет. Добавь первое блюдо выше.</div>';
+$('mealHistory').innerHTML=state.meals.length?state.meals.map(m=>mealCard(m)).join(''):'<div class="empty">История появится после первой записи.</div>';
+const counts={};state.meals.forEach(m=>counts[m.name]=(counts[m.name]||0)+1);const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];const avg=state.meals.length?(state.meals.reduce((s,m)=>s+(m.rating||0),0)/state.meals.length).toFixed(1):'—';
+$('stats').innerHTML='<div class="stat"><strong>'+state.meals.length+'</strong><span>Всего записей</span></div><div class="stat"><strong>'+Object.keys(counts).length+'</strong><span>Разных блюд</span></div><div class="stat"><strong>'+avg+'</strong><span>Средняя оценка</span></div><div class="stat"><strong>'+(top?esc(top[0]):'—')+'</strong><span>Чаще всего · '+(top?top[1]+' раз':'пока нет')+'</span></div>';
+$('pantryList').innerHTML=state.foods.length?state.foods.map(f=>'<article class="item"><div class="itemtop"><div><b>'+esc(f.name)+'</b><p>'+esc(f.qty||'Количество не указано')+(f.expiry?' · до '+esc(f.expiry):'')+'</p></div><button class="small danger" data-del-food="'+esc(f.id)+'">Убрать</button></div></article>').join(''):'<div class="empty">Список пока пуст. Добавь продукты, которые есть дома.</div>';
+bindDeletes();
+}
+function token(s){return s.toLocaleLowerCase('ru').replace(/ё/g,'е').trim()}
+$('makeIdeas').onclick=()=>{
+const pantry=state.foods.map(f=>token(f.name));const loved=state.meals.filter(m=>(m.rating||0)>=4).sort((a,b)=>b.rating-a.rating);const candidates=[];
+loved.forEach(m=>{const ing=m.ingredients||[];const hits=ing.filter(i=>pantry.some(p=>p.includes(token(i))||token(i).includes(p)));const missing=ing.filter(i=>!hits.includes(i));if(hits.length)candidates.push({name:m.name,desc:'Ты уже оценил это блюдо на '+m.rating+'/5. Из продуктов дома совпало: '+hits.join(', ')+'.',tags:hits,score:hits.length*3-missing.length})});
+const common=[{name:'Овощная сковорода',keys:['картофель','морковь','лук','перец','кабачок']},{name:'Паста с тем, что есть',keys:['паста','макароны','сыр','помидор','грибы']},{name:'Омлет с добавками',keys:['яйца','сыр','помидор','шпинат']},{name:'Рис с овощами',keys:['рис','морковь','горошек','перец','лук']},{name:'Тёплый салат',keys:['помидор','огурец','салат','фасоль','кукуруза']}];
+common.forEach(r=>{const hits=r.keys.filter(k=>pantry.some(p=>p.includes(k)||k.includes(p)));if(hits.length>=2)candidates.push({name:r.name,desc:'Простой вариант из имеющихся продуктов.',tags:hits,score:hits.length*2})});
+candidates.sort((a,b)=>b.score-a.score);const unique=[...new Map(candidates.map(x=>[x.name,x])).values()].slice(0,6);
+$('ideasList').innerHTML=unique.length?unique.map(x=>'<article class="suggestion"><h3>'+esc(x.name)+'</h3><p class="muted">'+esc(x.desc)+'</p>'+x.tags.map(t=>'<span class="pill">'+esc(t)+'</span>').join('')+'</article>').join(''):'<div class="empty">Пока мало совпадений. Добавь продукты дома и укажи ингредиенты в любимых блюдах — тогда появятся идеи.</div>';
+};
+$('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='food-diary-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importButton').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.meals)||!Array.isArray(data.foods))throw Error('Неверный формат');state=data;save();alert('Данные импортированы')}catch(err){alert('Не удалось импортировать файл: '+err.message)}e.target.value=''};
+if(window.Telegram?.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();try{Telegram.WebApp.setHeaderColor('#0b100d');Telegram.WebApp.setBackgroundColor('#0b100d')}catch(e){}}
+render();
+</script>
+</body></html>
