@@ -26,7 +26,7 @@ header,.wrap,footer{max-width:720px;margin:auto}header{padding:24px 4px 16px}h1{
 <div class="row"><div class="field"><label for="mealType">Приём пищи</label><select id="mealType"><option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Перекус</option></select></div><div class="field"><label for="mealDate">Дата</label><input id="mealDate" type="date" required></div></div>
 <div class="field"><label for="mealIngredients">Ингредиенты (через запятую)</label><input id="mealIngredients" placeholder="паста, грибы, сливки"></div>
 <div class="field"><label for="mealRating">Оценка блюда</label><select id="mealRating"><option value="5">★★★★★ — очень понравилось</option><option value="4">★★★★☆ — понравилось</option><option value="3">★★★☆☆ — нормально</option><option value="2">★★☆☆☆ — не очень</option><option value="1">★☆☆☆☆ — не понравилось</option></select></div>
-<button class="primary wide" type="submit">Сохранить блюдо</button>
+<button class="primary wide" id="mealSubmit" type="submit">Сохранить блюдо</button><button class="wide hidden" id="cancelEdit" type="button">Отменить редактирование</button>
 </form>
 <h2 style="margin-top:22px">Последние записи</h2><div id="recentMeals"></div>
 </section>
@@ -49,6 +49,7 @@ const KEY='what-i-ate-v1';
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
 let state={meals:[],foods:[]};
+let editingMealId=null;
 try{state={...state,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -56,12 +57,14 @@ function stars(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
 function switchTab(id){document.querySelectorAll('section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='ideas')$('ideasList').innerHTML=''}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('mealDate').value=today();
-$('mealForm').addEventListener('submit',e=>{e.preventDefault();state.meals.unshift({id:crypto.randomUUID?.()||String(Date.now()),name:$('mealName').value.trim(),type:$('mealType').value,date:$('mealDate').value,ingredients:$('mealIngredients').value.split(',').map(x=>x.trim()).filter(Boolean),rating:Number($('mealRating').value)});$('mealName').value='';$('mealIngredients').value='';$('mealRating').value='5';$('mealDate').value=today();save()});
+$('mealForm').addEventListener('submit',e=>{e.preventDefault();const meal={name:$('mealName').value.trim(),type:$('mealType').value,date:$('mealDate').value,ingredients:$('mealIngredients').value.split(',').map(x=>x.trim()).filter(Boolean),rating:Number($('mealRating').value)};if(editingMealId){state.meals=state.meals.map(m=>m.id===editingMealId?{...m,...meal}:m);editingMealId=null;$('mealSubmit').textContent='Сохранить блюдо';$('cancelEdit').classList.add('hidden')}else{state.meals.unshift({id:crypto.randomUUID?.()||String(Date.now()),...meal})}$('mealName').value='';$('mealIngredients').value='';$('mealRating').value='5';$('mealDate').value=today();save()});
 $('foodForm').addEventListener('submit',e=>{e.preventDefault();const name=$('foodName').value.trim();if(!name)return;state.foods.push({id:crypto.randomUUID?.()||String(Date.now()),name,qty:$('foodQty').value.trim(),expiry:$('foodExpiry').value});$('foodName').value='';$('foodQty').value='';$('foodExpiry').value='';save()});
-function removeMeal(id){state.meals=state.meals.filter(x=>x.id!==id);save()}
+function removeMeal(id){state.meals=state.meals.filter(x=>x.id!==id);if(editingMealId===id){editingMealId=null;$('mealSubmit').textContent='Сохранить блюдо';$('cancelEdit').classList.add('hidden')}save()}
+function editMeal(id){const m=state.meals.find(x=>x.id===id);if(!m)return;editingMealId=id;$('mealName').value=m.name;$('mealType').value=m.type;$('mealDate').value=m.date;$('mealIngredients').value=(m.ingredients||[]).join(', ');$('mealRating').value=String(m.rating||3);$('mealSubmit').textContent='Сохранить изменения';$('cancelEdit').classList.remove('hidden');switchTab('diary');$('mealName').scrollIntoView({behavior:'smooth',block:'center'})}
+$('cancelEdit').onclick=()=>{editingMealId=null;$('mealForm').reset();$('mealDate').value=today();$('mealSubmit').textContent='Сохранить блюдо';$('cancelEdit').classList.add('hidden')};
 function removeFood(id){state.foods=state.foods.filter(x=>x.id!==id);save()}
-function mealCard(m,withDelete=true){return '<article class="item"><div class="itemtop"><div><b>'+esc(m.name)+'</b><p>'+esc(m.date)+' · '+esc(m.type)+'</p><div class="stars">'+stars(m.rating||3)+'</div>'+(m.ingredients?.length?'<p>'+m.ingredients.map(esc).join(', ')+'</p>':'')+'</div>'+(withDelete?'<button class="small danger" data-del-meal="'+esc(m.id)+'">Удалить</button>':'')+'</div></article>'}
-function bindDeletes(){document.querySelectorAll('[data-del-meal]').forEach(b=>b.onclick=()=>removeMeal(b.dataset.delMeal));document.querySelectorAll('[data-del-food]').forEach(b=>b.onclick=()=>removeFood(b.dataset.delFood))}
+function mealCard(m,withDelete=true){return '<article class="item"><div class="itemtop"><div><b>'+esc(m.name)+'</b><p>'+esc(m.date)+' · '+esc(m.type)+'</p><div class="stars">'+stars(m.rating||3)+'</div>'+(m.ingredients?.length?'<p>'+m.ingredients.map(esc).join(', ')+'</p>':'')+'</div>'+(withDelete?'<div class="row" style="flex:0 0 auto"><button class="small" data-edit-meal="'+esc(m.id)+'">Изменить</button><button class="small danger" data-del-meal="'+esc(m.id)+'">Удалить</button></div>':'')+'</div></article>'}
+function bindDeletes(){document.querySelectorAll('[data-edit-meal]').forEach(b=>b.onclick=()=>editMeal(b.dataset.editMeal));document.querySelectorAll('[data-del-meal]').forEach(b=>b.onclick=()=>removeMeal(b.dataset.delMeal));document.querySelectorAll('[data-del-food]').forEach(b=>b.onclick=()=>removeFood(b.dataset.delFood))}
 function render(){
 $('recentMeals').innerHTML=state.meals.length?state.meals.slice(0,5).map(m=>mealCard(m)).join(''):'<div class="empty">Пока записей нет. Добавь первое блюдо выше.</div>';
 $('mealHistory').innerHTML=state.meals.length?state.meals.map(m=>mealCard(m)).join(''):'<div class="empty">История появится после первой записи.</div>';
